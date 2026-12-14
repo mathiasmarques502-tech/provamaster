@@ -7,170 +7,169 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="login" class="login-screen">
-    <div class="login-card">
-      <div class="logo">PM</div>
-      <h1>PROVA MASTER</h1>
-      <p>Plataforma inteligente de avaliações</p>
 
-      <input id="email" type="email" placeholder="E-mail">
-      <input id="password" type="password" placeholder="Senha">
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span>PM</span> PROVA MASTER</div>
 
-      <button onclick="login()">ENTRAR NA PLATAFORMA</button>
-      <button class="secondary" onclick="solicitarCadastro()">SOLICITAR CADASTRO</button>
-      <p id="loginMessage"></p>
+    <div class="profile">
+      <div class="avatar">PM</div>
+      <div>
+        <strong>Central de Estudos</strong>
+        <small>Bem-vindo!</small>
+      </div>
     </div>
-  </div>
 
-  <div id="app" class="hidden">
-    <aside class="sidebar">
-      <div class="brand"><span>PM</span> PROVA MASTER</div>
-      <div class="user-info">
-        <div class="avatar" id="avatar">M</div>
+    <nav>
+      <button onclick="showPage('inicio')">⌂ Visão geral</button>
+      <button onclick="showPage('provas')">▤ Provas</button>
+      <button onclick="showPage('resultados')">▣ Resultados</button>
+      <button onclick="showPage('criar')">✚ Criar prova</button>
+      <button onclick="showPage('notificacoes')">♢ Notificações</button>
+      <button onclick="showPage('chat')">▤ Chat</button>
+      <button onclick="showPage('arquivos')">▧ Arquivos</button>
+      <button onclick="showPage('relatorios')">▥ Relatórios</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <span>PROVA MASTER</span>
+      <small>Plataforma de avaliações</small>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="header">
+      <div>
+        <h2 id="pageTitle">Visão geral</h2>
+        <p>Seu ambiente completo de avaliações.</p>
+      </div>
+      <div class="header-right">
+        <span id="today"></span>
+        <button class="notification-button" onclick="showPage('notificacoes')">♢</button>
+      </div>
+    </header>
+
+    <section id="inicio" class="page">
+      <div class="hero">
         <div>
-          <strong id="userName">Usuário</strong>
-          <small id="userRole">Perfil</small>
+          <span class="tag">SUA CENTRAL DE AVALIAÇÕES</span>
+          <h1>O conhecimento transforma resultados.</h1>
+          <p>Crie provas, responda questões e acompanhe seu desempenho.</p>
+          <button onclick="showPage('provas')">Explorar provas →</button>
         </div>
+        <div class="hero-symbol">✦</div>
       </div>
 
-      <nav>
-        <button onclick="mostrar('dashboard')">⌂ Visão geral</button>
-        <button onclick="mostrar('provas')">▤ Provas</button>
-        <button onclick="mostrar('resultados')">▣ Resultados</button>
-        <button onclick="mostrar('usuarios')">♙ Usuários</button>
-        <button onclick="mostrar('notificacoes')">♢ Notificações</button>
-        <button onclick="mostrar('chat')">▤ Chat interno</button>
-        <button onclick="mostrar('arquivos')">▧ Arquivos</button>
-        <button onclick="mostrar('relatorios')">▥ Relatórios</button>
-      </nav>
+      <div class="stats">
+        <div class="stat"><span>Provas criadas</span><h2 id="totalTests">0</h2><small>Banco de avaliações</small></div>
+        <div class="stat"><span>Questões</span><h2 id="totalQuestions">0</h2><small>Total cadastrado</small></div>
+        <div class="stat"><span>Realizações</span><h2 id="totalResults">0</h2><small>Provas concluídas</small></div>
+        <div class="stat"><span>Média</span><h2 id="average">0%</h2><small>Desempenho geral</small></div>
+      </div>
 
-      <button class="logout" onclick="sair()">Sair da conta ↗</button>
-    </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <div>
-          <h2 id="pageTitle">Visão geral</h2>
-          <p>Bem-vindo ao seu ambiente de aprendizagem.</p>
-        </div>
-        <div class="top-actions">
-          <button onclick="mostrar('notificacoes')">♢</button>
-          <span id="date"></span>
-        </div>
-      </header>
-
-      <section id="dashboard" class="page">
-        <div class="welcome">
-          <div>
-            <span class="tag">CENTRAL DE CONTROLE</span>
-            <h1>Seu desempenho começa aqui.</h1>
-            <p>Organize avaliações, acompanhe resultados e gerencie sua instituição.</p>
-          </div>
-          <div class="welcome-icon">✦</div>
-        </div>
-
-        <div class="stats">
-          <div class="stat-card"><span>Usuários</span><h2 id="totalUsers">0</h2><small>Cadastrados</small></div>
-          <div class="stat-card"><span>Provas</span><h2 id="totalTests">0</h2><small>Na plataforma</small></div>
-          <div class="stat-card"><span>Resultados</span><h2 id="totalResults">0</h2><small>Registrados</small></div>
-          <div class="stat-card"><span>Média geral</span><h2 id="average">0%</h2><small>Desempenho</small></div>
-        </div>
-
-        <div class="grid-two">
-          <div class="panel">
-            <h3>Desempenho das avaliações</h3>
-            <canvas id="chart" width="600" height="250"></canvas>
-          </div>
-          <div class="panel">
-            <h3>Atividades recentes</h3>
-            <div id="recent"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="provas" class="page hidden">
-        <div class="section-heading">
-          <div><h2>Banco de provas</h2><p>Crie e gerencie avaliações.</p></div>
-          <button onclick="novaProva()">+ Criar prova</button>
-        </div>
-        <div id="testList" class="cards"></div>
-      </section>
-
-      <section id="resolver" class="page hidden">
+      <div class="columns">
         <div class="panel">
-          <h2 id="examTitle">Prova</h2>
-          <div id="examQuestions"></div>
-          <button onclick="corrigirProva()">Finalizar e corrigir</button>
+          <h3>Seu desempenho</h3>
+          <canvas id="chart" width="600" height="260"></canvas>
         </div>
-      </section>
-
-      <section id="resultados" class="page hidden">
-        <h2>Resultados</h2>
-        <p>Histórico de desempenho dos alunos.</p>
-        <div class="panel table-wrap">
-          <table>
-            <thead><tr><th>Aluno</th><th>Prova</th><th>Nota</th><th>Data</th></tr></thead>
-            <tbody id="resultTable"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="usuarios" class="page hidden">
-        <div class="section-heading">
-          <div><h2>Gestão de usuários</h2><p>Controle de acesso e permissões.</p></div>
-          <button onclick="novoUsuario()">+ Novo usuário</button>
-        </div>
-        <div class="panel table-wrap">
-          <table>
-            <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th>Ação</th></tr></thead>
-            <tbody id="userTable"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="notificacoes" class="page hidden">
-        <h2>Notificações</h2>
-        <div class="panel" id="notificationList"></div>
-      </section>
-
-      <section id="chat" class="page hidden">
-        <h2>Chat interno</h2>
         <div class="panel">
-          <div id="messages" class="messages"></div>
-          <div class="chat-input">
-            <input id="chatText" placeholder="Escreva uma mensagem...">
-            <button onclick="enviarMensagem()">Enviar</button>
-          </div>
+          <h3>Atividades recentes</h3>
+          <div id="recent"></div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section id="arquivos" class="page hidden">
-        <h2>Central de arquivos</h2>
-        <div class="panel">
-          <input type="file" id="fileInput">
-          <button onclick="enviarArquivo()">Enviar arquivo</button>
-          <div id="fileList"></div>
-        </div>
-      </section>
+    <section id="provas" class="page hidden">
+      <div class="section-heading">
+        <div><h2>Banco de provas</h2><p>Escolha uma avaliação para começar.</p></div>
+        <button onclick="showPage('criar')">+ Nova prova</button>
+      </div>
+      <div id="testList" class="cards"></div>
+    </section>
 
-      <section id="relatorios" class="page hidden">
-        <h2>Relatórios e dados</h2>
-        <div class="panel">
-          <p>Exporte os resultados registrados na plataforma.</p>
-          <button onclick="exportarCSV()">Exportar resultados CSV</button>
-          <button class="secondary" onclick="backup()">Criar backup JSON</button>
+    <section id="criar" class="page hidden">
+      <div class="panel">
+        <h2>Criar avaliação</h2>
+        <p class="muted">Monte sua própria prova com questões objetivas.</p>
+
+        <input id="testName" placeholder="Nome da prova">
+        <textarea id="testDescription" placeholder="Descrição da avaliação"></textarea>
+
+        <div class="question-header">
+          <h3>Questões</h3>
+          <button class="secondary" onclick="addQuestion()">+ Adicionar questão</button>
         </div>
-      </section>
-    </main>
+
+        <div id="questionFields"></div>
+        <button onclick="saveTest()">PUBLICAR PROVA</button>
+      </div>
+    </section>
+
+    <section id="resolver" class="page hidden">
+      <div class="panel">
+        <h2 id="examTitle"></h2>
+        <div id="examQuestions"></div>
+        <button onclick="finishTest()">FINALIZAR AVALIAÇÃO</button>
+      </div>
+    </section>
+
+    <section id="resultados" class="page hidden">
+      <h2>Resultados</h2>
+      <p class="muted">Histórico das avaliações realizadas.</p>
+      <div class="panel table-wrap">
+        <table>
+          <thead>
+            <tr><th>Participante</th><th>Prova</th><th>Nota</th><th>Data</th></tr>
+          </thead>
+          <tbody id="resultTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="notificacoes" class="page hidden">
+      <h2>Notificações</h2>
+      <div class="panel" id="notificationList"></div>
+    </section>
+
+    <section id="chat" class="page hidden">
+      <h2>Chat interno</h2>
+      <div class="panel">
+        <div id="messages" class="messages"></div>
+        <div class="chat-input">
+          <input id="chatText" placeholder="Escreva uma mensagem...">
+          <button onclick="sendMessage()">Enviar</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="arquivos" class="page hidden">
+      <h2>Central de arquivos</h2>
+      <div class="panel">
+        <input type="file" id="fileInput">
+        <button onclick="uploadFile()">Adicionar arquivo</button>
+        <div id="fileList"></div>
+      </div>
+    </section>
+
+    <section id="relatorios" class="page hidden">
+      <h2>Relatórios</h2>
+      <div class="panel">
+        <p>Exporte os resultados e faça cópias de segurança dos dados.</p>
+        <button onclick="exportCSV()">Exportar resultados CSV</button>
+        <button class="secondary" onclick="backup()">Backup completo JSON</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <button class="close" onclick="closeModal()">×</button>
+    <div id="modalContent"></div>
   </div>
+</div>
 
-  <div id="modal" class="modal hidden">
-    <div class="modal-card">
-      <button class="close" onclick="fecharModal()">×</button>
-      <div id="modalContent"></div>
-    </div>
-  </div>
-
-  <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
