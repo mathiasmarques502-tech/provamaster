@@ -1,263 +1,60 @@
-// PROVA MASTER
-// Demonstração local: os dados ficam salvos neste navegador.
+const KEY = "PROVA_MASTER_SEM_LOGIN";
 
-const STORAGE_KEY = "prova_master_database";
-
-let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-  users: [
-    {
-      id: 1,
-      name: "SUPER ADMIN",
-      email: "admin@provamaster.com",
-      password: "Master@2026",
-      role: "SUPER ADMIN",
-      status: "Aprovado"
-    }
-  ],
+let db = JSON.parse(localStorage.getItem(KEY)) || {
   tests: [],
   results: [],
-  notifications: [
-    { text: "Bem-vindo ao PROVA MASTER!", date: new Date().toLocaleString("pt-BR") }
-  ],
+  notifications: [],
   messages: [],
   files: []
 };
 
-let currentUser = null;
-let provaAtual = null;
+let currentTest = null;
 
-function salvar() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(db));
 }
 
-function login() {
-  const email = document.getElementById("email").value.trim().toLowerCase();
-  const password = document.getElementById("password").value;
-
-  const user = db.users.find(u =>
-    u.email.toLowerCase() === email &&
-    u.password === password &&
-    u.status === "Aprovado"
-  );
-
-  if (!user) {
-    document.getElementById("loginMessage").textContent =
-      "Dados incorretos ou cadastro ainda não aprovado.";
-    return;
-  }
-
-  currentUser = user;
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("app").classList.remove("hidden");
-
-  document.getElementById("userName").textContent = user.name;
-  document.getElementById("userRole").textContent = user.role;
-  document.getElementById("avatar").textContent = user.name[0].toUpperCase();
-
-  configurarPermissoes();
-  atualizar();
-  mostrar("dashboard");
-}
-
-function solicitarCadastro() {
-  abrirModal(`
-    <h2>Solicitar cadastro</h2>
-    <input id="newName" placeholder="Nome completo">
-    <input id="newEmail" type="email" placeholder="E-mail">
-    <input id="newPassword" type="password" placeholder="Crie uma senha">
-    <select id="newRole">
-      <option value="ALUNO">Aluno</option>
-      <option value="PROFESSOR">Professor</option>
-    </select>
-    <button onclick="cadastrar()">Enviar solicitação</button>
-  `);
-}
-
-function cadastrar() {
-  const name = document.getElementById("newName").value.trim();
-  const email = document.getElementById("newEmail").value.trim().toLowerCase();
-  const password = document.getElementById("newPassword").value;
-  const role = document.getElementById("newRole").value;
-
-  if (!name || !email || password.length < 6) {
-    alert("Preencha os campos. A senha precisa ter pelo menos 6 caracteres.");
-    return;
-  }
-
-  if (db.users.some(u => u.email.toLowerCase() === email)) {
-    alert("Este e-mail já está cadastrado.");
-    return;
-  }
-
-  db.users.push({
-    id: Date.now(),
-    name,
-    email,
-    password,
-    role,
-    status: "Pendente"
-  });
-
-  notificar("Nova solicitação de cadastro: " + name);
-  salvar();
-  fecharModal();
-  alert("Solicitação enviada! Aguarde a aprovação do administrador.");
-}
-
-function configurarPermissoes() {
-  const admin = ["SUPER ADMIN", "ADMINISTRADOR"].includes(currentUser.role);
-
-  document.querySelectorAll('nav button').forEach(button => {
-    const texto = button.textContent;
-
-    if (!admin && ["♙ Usuários", "▥ Relatórios", "▧ Arquivos"].some(x => texto.includes(x))) {
-      button.classList.add("hidden");
-    } else {
-      button.classList.remove("hidden");
-    }
-  });
-}
-
-function sair() {
-  currentUser = null;
-  document.getElementById("app").classList.add("hidden");
-  document.getElementById("login").classList.remove("hidden");
-  document.getElementById("password").value = "";
-}
-
-function mostrar(id) {
+function showPage(id) {
   document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
   document.getElementById(id).classList.remove("hidden");
 
-  const titulos = {
-    dashboard: "Visão geral",
+  const titles = {
+    inicio: "Visão geral",
     provas: "Banco de provas",
+    criar: "Criar prova",
+    resolver: "Realizar avaliação",
     resultados: "Resultados",
-    usuarios: "Gestão de usuários",
     notificacoes: "Notificações",
     chat: "Chat interno",
     arquivos: "Central de arquivos",
-    relatorios: "Relatórios",
-    resolver: "Realizar avaliação"
+    relatorios: "Relatórios"
   };
 
-  document.getElementById("pageTitle").textContent = titulos[id] || id;
+  document.getElementById("pageTitle").textContent = titles[id] || id;
 
-  if (id === "provas") renderProvas();
-  if (id === "resultados") renderResultados();
-  if (id === "usuarios") renderUsuarios();
-  if (id === "notificacoes") renderNotificacoes();
-  if (id === "chat") renderChat();
-  if (id === "arquivos") renderArquivos();
-  if (id === "dashboard") atualizarDashboard();
+  if (id === "provas") renderTests();
+  if (id === "resultados") renderResults();
+  if (id === "notificacoes") renderNotifications();
+  if (id === "chat") renderMessages();
+  if (id === "arquivos") renderFiles();
+  if (id === "inicio") updateDashboard();
 }
 
-function atualizar() {
-  atualizarDashboard();
-  renderProvas();
-  renderResultados();
-  renderUsuarios();
-  renderNotificacoes();
-  renderChat();
-  renderArquivos();
-}
-
-function atualizarDashboard() {
-  document.getElementById("totalUsers").textContent = db.users.length;
-  document.getElementById("totalTests").textContent = db.tests.length;
-  document.getElementById("totalResults").textContent = db.results.length;
-
-  const media = db.results.length
-    ? db.results.reduce((s, r) => s + r.score, 0) / db.results.length
-    : 0;
-
-  document.getElementById("average").textContent = media.toFixed(1) + "%";
-
-  document.getElementById("recent").innerHTML =
-    db.notifications.slice(-5).reverse().map(n => `
-      <div class="message">
-        <small>${n.date}</small>
-        ${escapar(n.text)}
-      </div>
-    `).join("") || "Nenhuma atividade.";
-
-  desenharGrafico();
-}
-
-function desenharGrafico() {
-  const canvas = document.getElementById("chart");
-  if (!canvas) return;
-
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width;
-  const h = canvas.height;
-
-  ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = "#29364e";
-  ctx.lineWidth = 1;
-
-  for (let i = 0; i < 5; i++) {
-    const y = 20 + i * 48;
-    ctx.beginPath();
-    ctx.moveTo(30, y);
-    ctx.lineTo(w - 10, y);
-    ctx.stroke();
-  }
-
-  const resultados = db.results.slice(-8);
-  if (!resultados.length) {
-    ctx.fillStyle = "#8e9bb4";
-    ctx.font = "16px Arial";
-    ctx.fillText("Realize provas para visualizar o gráfico.", 35, 130);
-    return;
-  }
-
-  resultados.forEach((r, i) => {
-    const largura = Math.max(20, (w - 70) / resultados.length - 12);
-    const x = 40 + i * (w - 70) / resultados.length;
-    const altura = r.score / 100 * 170;
-
-    const grad = ctx.createLinearGradient(0, h - altura, 0, h);
-    grad.addColorStop(0, "#31d7e9");
-    grad.addColorStop(1, "#526dff");
-
-    ctx.fillStyle = grad;
-    ctx.fillRect(x, h - altura - 20, largura, altura);
-  });
-}
-
-function novaProva() {
-  if (!["SUPER ADMIN", "ADMINISTRADOR", "PROFESSOR"].includes(currentUser.role)) {
-    alert("Você não tem permissão para criar provas.");
-    return;
-  }
-
-  abrirModal(`
-    <h2>Criar nova prova</h2>
-    <input id="testName" placeholder="Nome da prova">
-    <textarea id="testDescription" placeholder="Descrição da avaliação"></textarea>
-    <p>Questões</p>
-    <div id="questionFields"></div>
-    <button class="secondary" onclick="adicionarQuestaoCampo()">+ Adicionar questão</button>
-    <button onclick="salvarProva()">Salvar prova</button>
-  `);
-
-  adicionarQuestaoCampo();
-}
-
-function adicionarQuestaoCampo() {
+function addQuestion() {
   const area = document.getElementById("questionFields");
-  const index = area.children.length;
+  const n = area.children.length + 1;
 
   const div = document.createElement("div");
   div.className = "question";
+
   div.innerHTML = `
-    <h3>Questão ${index + 1}</h3>
-    <input class="q-text" placeholder="Enunciado da questão">
-    <input class="q-a" placeholder="Alternativa A">
-    <input class="q-b" placeholder="Alternativa B">
-    <input class="q-c" placeholder="Alternativa C">
-    <input class="q-d" placeholder="Alternativa D">
+    <h3>Questão ${n}</h3>
+    <input class="q-text" placeholder="Digite o enunciado">
+    <input class="q-option" placeholder="Alternativa A">
+    <input class="q-option" placeholder="Alternativa B">
+    <input class="q-option" placeholder="Alternativa C">
+    <input class="q-option" placeholder="Alternativa D">
+
     <select class="q-correct">
       <option value="0">Resposta correta: A</option>
       <option value="1">Resposta correta: B</option>
@@ -269,30 +66,24 @@ function adicionarQuestaoCampo() {
   area.appendChild(div);
 }
 
-function salvarProva() {
+function saveTest() {
   const name = document.getElementById("testName").value.trim();
   const description = document.getElementById("testDescription").value.trim();
-
   const fields = [...document.querySelectorAll("#questionFields .question")];
 
   if (!name || fields.length === 0) {
-    alert("Informe o nome e pelo menos uma questão.");
+    alert("Informe o nome da prova e adicione questões.");
     return;
   }
 
   const questions = fields.map(f => ({
     text: f.querySelector(".q-text").value.trim(),
-    options: [
-      f.querySelector(".q-a").value.trim(),
-      f.querySelector(".q-b").value.trim(),
-      f.querySelector(".q-c").value.trim(),
-      f.querySelector(".q-d").value.trim()
-    ],
+    options: [...f.querySelectorAll(".q-option")].map(x => x.value.trim()),
     correct: Number(f.querySelector(".q-correct").value)
   }));
 
   if (questions.some(q => !q.text || q.options.some(o => !o))) {
-    alert("Preencha o enunciado e todas as alternativas.");
+    alert("Preencha todas as questões e alternativas.");
     return;
   }
 
@@ -301,270 +92,174 @@ function salvarProva() {
     name,
     description,
     questions,
-    author: currentUser.name,
     date: new Date().toLocaleDateString("pt-BR")
   });
 
-  notificar("Nova prova publicada: " + name);
-  salvar();
-  fecharModal();
-  atualizar();
-  alert("Prova criada com sucesso!");
+  notify("Uma nova prova foi criada: " + name);
+  save();
+
+  document.getElementById("testName").value = "";
+  document.getElementById("testDescription").value = "";
+  document.getElementById("questionFields").innerHTML = "";
+
+  alert("Prova publicada com sucesso!");
+  showPage("provas");
 }
 
-function renderProvas() {
+function renderTests() {
   const area = document.getElementById("testList");
-  if (!area) return;
 
   area.innerHTML = db.tests.map(t => `
     <div class="test-card">
       <span class="tag">AVALIAÇÃO</span>
-      <h3>${escapar(t.name)}</h3>
-      <p>${escapar(t.description || "Sem descrição")}</p>
-      <p>${t.questions.length} questões · Criada por ${escapar(t.author)}</p>
-      <button onclick="iniciarProva(${t.id})">Realizar prova</button>
-      ${["SUPER ADMIN", "ADMINISTRADOR", "PROFESSOR"].includes(currentUser.role)
-        ? `<button class="secondary" onclick="excluirProva(${t.id})">Excluir</button>` : ""}
+      <h3>${escapeHTML(t.name)}</h3>
+      <p>${escapeHTML(t.description || "Avaliação disponível.")}</p>
+      <p>${t.questions.length} questões · ${escapeHTML(t.date)}</p>
+      <button onclick="startTest(${t.id})">Começar prova</button>
+      <button class="secondary" onclick="deleteTest(${t.id})">Excluir</button>
     </div>
-  `).join("") || "<p>Nenhuma prova cadastrada ainda.</p>";
+  `).join("") || "<p>Nenhuma prova cadastrada.</p>";
 }
 
-function iniciarProva(id) {
-  provaAtual = db.tests.find(t => t.id === id);
-  if (!provaAtual) return;
+function startTest(id) {
+  currentTest = db.tests.find(t => t.id === id);
+  if (!currentTest) return;
 
-  document.getElementById("examTitle").textContent = provaAtual.name;
+  document.getElementById("examTitle").textContent = currentTest.name;
 
   document.getElementById("examQuestions").innerHTML =
-    provaAtual.questions.map((q, i) => `
+    currentTest.questions.map((q, i) => `
       <div class="question">
-        <h3>${i + 1}. ${escapar(q.text)}</h3>
+        <h3>${i + 1}. ${escapeHTML(q.text)}</h3>
         ${q.options.map((o, j) => `
           <label>
-            <input type="radio" name="question${i}" value="${j}">
-            ${String.fromCharCode(65 + j)}) ${escapar(o)}
+            <input type="radio" name="q${i}" value="${j}">
+            ${String.fromCharCode(65 + j)}) ${escapeHTML(o)}
           </label>
         `).join("")}
       </div>
     `).join("");
 
-  mostrar("resolver");
+  showPage("resolver");
 }
 
-function corrigirProva() {
-  if (!provaAtual) return;
+function finishTest() {
+  if (!currentTest) return;
 
-  let acertos = 0;
-  let respondidas = 0;
+  let correct = 0;
 
-  provaAtual.questions.forEach((q, i) => {
-    const resposta = document.querySelector(`input[name="question${i}"]:checked`);
+  currentTest.questions.forEach((q, i) => {
+    const answer = document.querySelector(`input[name="q${i}"]:checked`);
 
-    if (resposta) {
-      respondidas++;
-      if (Number(resposta.value) === q.correct) acertos++;
+    if (answer && Number(answer.value) === q.correct) {
+      correct++;
     }
   });
 
-  const score = acertos / provaAtual.questions.length * 100;
+  const total = currentTest.questions.length;
+  const score = Number((correct / total * 100).toFixed(1));
 
   db.results.push({
     id: Date.now(),
-    user: currentUser.name,
-    test: provaAtual.name,
-    score: Number(score.toFixed(1)),
-    correct: acertos,
-    total: provaAtual.questions.length,
+    name: "Participante",
+    test: currentTest.name,
+    correct,
+    total,
+    score,
     date: new Date().toLocaleDateString("pt-BR")
   });
 
-  notificar(`${currentUser.name} concluiu ${provaAtual.name}: ${score.toFixed(1)}%.`);
-  salvar();
+  notify(`Uma prova foi concluída com nota ${score}%.`);
+  save();
 
   alert(
-    `AVALIAÇÃO CONCLUÍDA!\n\n` +
-    `Acertos: ${acertos}\n` +
-    `Questões: ${provaAtual.questions.length}\n` +
-    `Respondidas: ${respondidas}\n` +
-    `Nota: ${score.toFixed(1)}%`
+    `PROVA CONCLUÍDA!\n\n` +
+    `Acertos: ${correct}/${total}\n` +
+    `Nota final: ${score}%`
   );
 
-  provaAtual = null;
-  atualizar();
-  mostrar("resultados");
+  currentTest = null;
+  updateDashboard();
+  showPage("resultados");
 }
 
-function excluirProva(id) {
-  if (!confirm("Deseja excluir esta prova?")) return;
+function deleteTest(id) {
+  if (!confirm("Tem certeza que deseja excluir esta prova?")) return;
+
   db.tests = db.tests.filter(t => t.id !== id);
-  salvar();
-  atualizar();
+  save();
+  renderTests();
+  updateDashboard();
 }
 
-function renderResultados() {
+function renderResults() {
   const area = document.getElementById("resultTable");
-  if (!area) return;
 
   area.innerHTML = db.results.map(r => `
     <tr>
-      <td>${escapar(r.user)}</td>
-      <td>${escapar(r.test)}</td>
+      <td>${escapeHTML(r.name)}</td>
+      <td>${escapeHTML(r.test)}</td>
       <td>${r.score}%</td>
-      <td>${escapar(r.date)}</td>
+      <td>${escapeHTML(r.date)}</td>
     </tr>
-  `).join("") || `<tr><td colspan="4">Nenhum resultado registrado.</td></tr>`;
+  `).join("") || `<tr><td colspan="4">Nenhum resultado disponível.</td></tr>`;
 }
 
-function novoUsuario() {
-  if (currentUser.role !== "SUPER ADMIN") {
-    alert("Somente o SUPER ADMIN pode cadastrar usuários diretamente.");
-    return;
-  }
-
-  abrirModal(`
-    <h2>Cadastrar usuário</h2>
-    <input id="adminName" placeholder="Nome">
-    <input id="adminEmail" type="email" placeholder="E-mail">
-    <input id="adminPassword" type="password" placeholder="Senha">
-    <select id="adminRole">
-      <option>ADMINISTRADOR</option>
-      <option>PROFESSOR</option>
-      <option>ALUNO</option>
-    </select>
-    <button onclick="salvarUsuario()">Cadastrar usuário</button>
-  `);
-}
-
-function salvarUsuario() {
-  const name = document.getElementById("adminName").value.trim();
-  const email = document.getElementById("adminEmail").value.trim().toLowerCase();
-  const password = document.getElementById("adminPassword").value;
-  const role = document.getElementById("adminRole").value;
-
-  if (!name || !email || password.length < 6) {
-    alert("Preencha todos os campos. A senha precisa ter pelo menos 6 caracteres.");
-    return;
-  }
-
-  if (db.users.some(u => u.email.toLowerCase() === email)) {
-    alert("Este e-mail já está cadastrado.");
-    return;
-  }
-
-  db.users.push({
-    id: Date.now(),
-    name,
-    email,
-    password,
-    role,
-    status: "Aprovado"
-  });
-
-  notificar("Usuário cadastrado: " + name);
-  salvar();
-  fecharModal();
-  atualizar();
-}
-
-function renderUsuarios() {
-  const area = document.getElementById("userTable");
-  if (!area) return;
-
-  area.innerHTML = db.users.map(u => `
-    <tr>
-      <td>${escapar(u.name)}</td>
-      <td>${escapar(u.email)}</td>
-      <td>${escapar(u.role)}</td>
-      <td>${escapar(u.status)}</td>
-      <td>
-        ${u.id !== currentUser.id && currentUser.role === "SUPER ADMIN"
-          ? `
-            ${u.status === "Pendente"
-              ? `<button onclick="aprovarUsuario(${u.id})">Aprovar</button>` : ""}
-            <button class="secondary" onclick="removerUsuario(${u.id})">Excluir</button>
-          ` : "—"}
-      </td>
-    </tr>
-  `).join("");
-}
-
-function aprovarUsuario(id) {
-  const user = db.users.find(u => u.id === id);
-  if (!user) return;
-
-  user.status = "Aprovado";
-  notificar("Cadastro aprovado: " + user.name);
-  salvar();
-  renderUsuarios();
-}
-
-function removerUsuario(id) {
-  if (!confirm("Deseja remover este usuário?")) return;
-
-  db.users = db.users.filter(u => u.id !== id);
-  salvar();
-  renderUsuarios();
-}
-
-function notificar(text) {
+function notify(text) {
   db.notifications.push({
     text,
     date: new Date().toLocaleString("pt-BR")
   });
 }
 
-function renderNotificacoes() {
-  const area = document.getElementById("notificationList");
-  if (!area) return;
-
-  area.innerHTML = db.notifications.slice().reverse().map(n => `
-    <div class="message">
-      <small>${escapar(n.date)}</small>
-      ${escapar(n.text)}
-    </div>
-  `).join("") || "Nenhuma notificação.";
+function renderNotifications() {
+  document.getElementById("notificationList").innerHTML =
+    db.notifications.slice().reverse().map(n => `
+      <div class="message">
+        <small>${escapeHTML(n.date)}</small>
+        ${escapeHTML(n.text)}
+      </div>
+    `).join("") || "Nenhuma notificação.";
 }
 
-function enviarMensagem() {
+function sendMessage() {
   const input = document.getElementById("chatText");
   const text = input.value.trim();
 
   if (!text) return;
 
   db.messages.push({
-    user: currentUser.name,
+    author: "Participante",
     text,
     date: new Date().toLocaleTimeString("pt-BR")
   });
 
   input.value = "";
-  salvar();
-  renderChat();
+  save();
+  renderMessages();
 }
 
-function renderChat() {
-  const area = document.getElementById("messages");
-  if (!area) return;
-
-  area.innerHTML = db.messages.map(m => `
-    <div class="message">
-      <small>${escapar(m.user)} · ${escapar(m.date)}</small>
-      ${escapar(m.text)}
-    </div>
-  `).join("") || "Nenhuma mensagem.";
+function renderMessages() {
+  document.getElementById("messages").innerHTML =
+    db.messages.map(m => `
+      <div class="message">
+        <small>${escapeHTML(m.author)} · ${escapeHTML(m.date)}</small>
+        ${escapeHTML(m.text)}
+      </div>
+    `).join("") || "Nenhuma mensagem ainda.";
 }
 
-function enviarArquivo() {
+function uploadFile() {
   const input = document.getElementById("fileInput");
   const file = input.files[0];
 
   if (!file) {
-    alert("Selecione um arquivo.");
+    alert("Escolha um arquivo.");
     return;
   }
 
-  if (file.size > 1500000) {
-    alert("Arquivo muito grande. Limite: 1,5 MB.");
+  if (file.size > 1000000) {
+    alert("O limite é 1 MB por arquivo.");
     return;
   }
 
@@ -573,13 +268,11 @@ function enviarArquivo() {
   reader.onload = () => {
     db.files.push({
       name: file.name,
-      type: file.type,
-      data: reader.result,
-      owner: currentUser.name
+      data: reader.result
     });
 
-    salvar();
-    renderArquivos();
+    save();
+    renderFiles();
     input.value = "";
     alert("Arquivo adicionado!");
   };
@@ -587,72 +280,125 @@ function enviarArquivo() {
   reader.readAsDataURL(file);
 }
 
-function renderArquivos() {
-  const area = document.getElementById("fileList");
-  if (!area) return;
-
-  area.innerHTML = db.files.map((f, i) => `
-    <div class="message">
-      <strong>${escapar(f.name)}</strong>
-      <p>Enviado por ${escapar(f.owner)}</p>
-      <a href="${f.data}" download="${escapar(f.name)}">Abrir / baixar arquivo</a>
-      ${["SUPER ADMIN", "ADMINISTRADOR"].includes(currentUser.role)
-        ? `<button onclick="excluirArquivo(${i})">Excluir</button>` : ""}
-    </div>
-  `).join("") || "Nenhum arquivo enviado.";
+function renderFiles() {
+  document.getElementById("fileList").innerHTML =
+    db.files.map((f, i) => `
+      <div class="message">
+        <strong>${escapeHTML(f.name)}</strong>
+        <p><a href="${f.data}" download="${escapeHTML(f.name)}">Abrir arquivo</a></p>
+        <button onclick="deleteFile(${i})">Excluir</button>
+      </div>
+    `).join("") || "Nenhum arquivo enviado.";
 }
 
-function excluirArquivo(index) {
-  if (!confirm("Excluir arquivo?")) return;
+function deleteFile(index) {
   db.files.splice(index, 1);
-  salvar();
-  renderArquivos();
+  save();
+  renderFiles();
 }
 
-function exportarCSV() {
-  const linhas = [
-    ["Aluno", "Prova", "Nota", "Data"],
-    ...db.results.map(r => [r.user, r.test, r.score, r.date])
+function updateDashboard() {
+  document.getElementById("totalTests").textContent = db.tests.length;
+
+  document.getElementById("totalQuestions").textContent =
+    db.tests.reduce((s, t) => s + t.questions.length, 0);
+
+  document.getElementById("totalResults").textContent = db.results.length;
+
+  const average = db.results.length
+    ? db.results.reduce((s, r) => s + r.score, 0) / db.results.length
+    : 0;
+
+  document.getElementById("average").textContent = average.toFixed(1) + "%";
+
+  document.getElementById("recent").innerHTML =
+    db.notifications.slice(-5).reverse().map(n => `
+      <div class="message">
+        <small>${escapeHTML(n.date)}</small>
+        ${escapeHTML(n.text)}
+      </div>
+    `).join("") || "Nenhuma atividade registrada.";
+
+  drawChart();
+}
+
+function drawChart() {
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "#29364e";
+
+  for (let i = 0; i < 5; i++) {
+    const y = 20 + i * 50;
+    ctx.beginPath();
+    ctx.moveTo(30, y);
+    ctx.lineTo(w - 10, y);
+    ctx.stroke();
+  }
+
+  if (!db.results.length) {
+    ctx.fillStyle = "#8d9bb5";
+    ctx.font = "16px Arial";
+    ctx.fillText("Seus resultados aparecerão aqui.", 35, 130);
+    return;
+  }
+
+  db.results.slice(-8).forEach((r, i, arr) => {
+    const width = Math.max(15, (w - 70) / arr.length - 12);
+    const x = 40 + i * (w - 70) / arr.length;
+    const height = r.score / 100 * 180;
+
+    const gradient = ctx.createLinearGradient(0, h, 0, h - height);
+    gradient.addColorStop(0, "#526dff");
+    gradient.addColorStop(1, "#35d9e8");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x, h - height - 20, width, height);
+  });
+}
+
+function exportCSV() {
+  const rows = [
+    ["Participante", "Prova", "Acertos", "Total", "Nota", "Data"],
+    ...db.results.map(r => [r.name, r.test, r.correct, r.total, r.score, r.date])
   ];
 
-  const csv = linhas.map(l => l.map(v =>
-    `"${String(v).replaceAll('"', '""')}"`
-  ).join(";")).join("\n");
+  const csv = rows.map(row =>
+    row.map(v => `"${String(v).replaceAll('"', '""')}"`).join(";")
+  ).join("\n");
 
-  baixar("relatorio_prova_master.csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
+  downloadFile("resultados_prova_master.csv", "\uFEFF" + csv, "text/csv");
 }
 
 function backup() {
-  baixar(
+  downloadFile(
     "backup_prova_master.json",
     JSON.stringify(db, null, 2),
     "application/json"
   );
 }
 
-function baixar(nome, conteudo, tipo) {
-  const blob = new Blob([conteudo], { type: tipo });
+function downloadFile(name, content, type) {
+  const blob = new Blob([content], {type});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
 
   a.href = url;
-  a.download = nome;
+  a.download = name;
   a.click();
 
   URL.revokeObjectURL(url);
 }
 
-function abrirModal(html) {
-  document.getElementById("modalContent").innerHTML = html;
-  document.getElementById("modal").classList.remove("hidden");
-}
-
-function fecharModal() {
+function closeModal() {
   document.getElementById("modal").classList.add("hidden");
 }
 
-function escapar(valor) {
-  return String(valor ?? "").replace(/[&<>"']/g, c => ({
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -661,7 +407,8 @@ function escapar(valor) {
   })[c]);
 }
 
-document.getElementById("date").textContent =
+document.getElementById("today").textContent =
   new Date().toLocaleDateString("pt-BR");
 
-salvar();
+save();
+updateDashboard();
